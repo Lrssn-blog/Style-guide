@@ -207,15 +207,6 @@ In addition:
 - The agent does not rewrite the history of a branch that has been pushed and reviewed, and never force pushes without being asked.
   See [Addressing comments](../git/Git.md#addressing-comments).
 - Each commit is one logical change with a [message](../git/Git.md#messages) that says what and why.
-- Record the use of an agent in a trailer, so that the history shows which changes it took part in.
-
-  ```text
-  feat(import): stream rows instead of loading the file
-
-  Co-Authored-By: Claude <noreply@anthropic.com>
-  Claude-Session: https://claude.ai/code/session_example
-  ```
-
 - The agent opens a pull request only when asked, and targets `main`.
 - The description says what changed, why, and how it was verified, including what was not verified.
   Remove filler, and state the open questions.
@@ -334,8 +325,6 @@ Run all checks before you say a task is done, and fix every failure.
   Work on a branch from `main`, never on `main` or `staging`.
 - One logical change per commit.
   Write messages as `<type>[scope]: <description>`.
-- Add the trailers `Co-Authored-By:` and `Claude-Session:` where your tool
-  provides them.
 - Do not rewrite the history of a pushed branch.
   Do not force push.
 - Open a pull request only when asked, against `main`.

@@ -183,7 +183,7 @@ The body is why it has been changed. Here is also information about breaking cha
 
 For commits and pull requests written with an AI coding agent, see also the [Agentic development style guide](../agentic/Agentic.md#git-and-pull-requests).
 
-The footer holds issue references, such as `Closes #42`, and trailers such as `Co-Authored-By:` or `Claude-Session:`. Put each trailer on its own line after a blank line.
+The footer holds issue references, such as `Closes #42`. Put each reference on its own line after a blank line.
 
 ## Folders
 

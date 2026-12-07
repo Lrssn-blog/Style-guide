@@ -37,8 +37,6 @@ Run all checks before you say a task is done, and fix every failure.
   Work on a branch from `main`, never on `main` or `staging`.
 - One logical change per commit.
   Write messages as `<type>[scope]: <description>`.
-- Add the trailers `Co-Authored-By:` and `Claude-Session:` where your tool
-  provides them.
 - Do not rewrite the history of a pushed branch.
   Do not force push.
 - Open a pull request only when asked, against `main`.
