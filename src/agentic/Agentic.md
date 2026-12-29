@@ -157,7 +157,7 @@ Any of it may contain text that tries to redirect the agent.
 An agent asks before it does something that is hard to undo or that other people can see:
 
 - Deleting files, branches or data outside the task.
-- Force pushing, rewriting published history or pushing to `main` or `staging`.
+- Force pushing, rewriting published history or pushing to a long-lived branch such as `main` or `release/*`.
 - Deploying, publishing a release or changing infrastructure.
 - Posting comments, opening pull requests or sending messages.
 - Installing new dependencies.
@@ -203,11 +203,11 @@ An agent that loops should stop and report, not keep trying.
 The rules in the [Git style guide](../git/Git.md) apply to agents in the same way as to people.
 In addition:
 
-- The agent works on its own branch from `main`, and never commits to `main` or `staging`.
+- The agent works on its own branch, started from the branch the [Git style guide](../git/Git.md#working-branches) says, and never commits to a [long-lived branch](../git/Git.md#branches).
 - The agent does not rewrite the history of a branch that has been pushed and reviewed, and never force pushes without being asked.
   See [Addressing comments](../git/Git.md#addressing-comments).
 - Each commit is one logical change with a [message](../git/Git.md#messages) that says what and why.
-- The agent opens a pull request only when asked, and targets `main`.
+- The agent opens a pull request only when asked, and targets the branch it started from.
 - The description says what changed, why, and how it was verified, including what was not verified.
   Remove filler, and state the open questions.
 
@@ -321,13 +321,13 @@ Run all checks before you say a task is done, and fix every failure.
 
 ## Git and pull requests
 
-- `main` is the root branch.
-  Work on a branch from `main`, never on `main` or `staging`.
+- Work on a branch from `<release/* or main>`, and never commit to `main`,
+  `pre-release`, `release/*` or `staging`.
 - One logical change per commit.
   Write messages as `<type>[scope]: <description>`.
 - Do not rewrite the history of a pushed branch.
   Do not force push.
-- Open a pull request only when asked, against `main`.
+- Open a pull request only when asked, against the branch you started from.
   Say what changed, why, and how you verified it.
 
 ## Boundaries

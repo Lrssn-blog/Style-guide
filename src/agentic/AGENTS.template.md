@@ -33,13 +33,13 @@ Run all checks before you say a task is done, and fix every failure.
 
 ## Git and pull requests
 
-- `main` is the root branch.
-  Work on a branch from `main`, never on `main` or `staging`.
+- Work on a branch from `<release/* or main>`, and never commit to `main`,
+  `pre-release`, `release/*` or `staging`.
 - One logical change per commit.
   Write messages as `<type>[scope]: <description>`.
 - Do not rewrite the history of a pushed branch.
   Do not force push.
-- Open a pull request only when asked, against `main`.
+- Open a pull request only when asked, against the branch you started from.
   Say what changed, why, and how you verified it.
 
 ## Boundaries
