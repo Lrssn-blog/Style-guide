@@ -1,0 +1,37 @@
+# The checks of a pull request on Gitea, whose runners have no ubuntu-latest.
+# The mirror on GitHub runs .github/workflows, which Gitea ignores because
+# this folder exists.
+name: CI
+
+on:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: lgame
+    container:
+      image: gitea.lrssn.se/lrssn/cpp-ci:gcc16.2.1-clang23.1.3-r1
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint the Markdown
+        run: markdownlint-cli2
+      - name: Check the config files
+        if: ${{ !cancelled() }}
+        run: scripts/configs.py
+      - name: Check the links
+        if: ${{ !cancelled() }}
+        env:
+          VERSION: v0.25.0
+          SHA256: 740b9737c542a8fb3f78e1c56542b72963b510c7183c2af15730d6f050d6481f
+        run: |
+          name=lychee-x86_64-unknown-linux-gnu
+          curl -fsSL --retry 3 -o "${RUNNER_TEMP}/lychee.tar.gz" \
+              "https://github.com/lycheeverse/lychee/releases/download/lychee-${VERSION}/${name}.tar.gz"
+          echo "${SHA256}  ${RUNNER_TEMP}/lychee.tar.gz" | sha256sum -c
+          tar -xzf "${RUNNER_TEMP}/lychee.tar.gz" -C "${RUNNER_TEMP}"
+          "${RUNNER_TEMP}/${name}/lychee" --config .lychee.toml '**/*.md'

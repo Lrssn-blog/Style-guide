@@ -72,6 +72,8 @@ If not writing one just use the one in [Templates](https://github.com/Lrssn-blog
 #### Changelog
 
 Should have every change included in all releases.
+In a repository with [versions](#branches), write a version's section in the last pull request before the version goes to `pre-release`.
+Do not keep an "Unreleased" section, because every open version would change it and cause conflicts.
 
 Here is a template:
 
@@ -248,6 +250,15 @@ Use primary specifications and documentation when those are the most useful refe
 Issues are added and tracked through GitHub.
 A maintainer labels and assigns the issue. If you file an issue, leave the labels and assignee to the maintainer.
 
+### Milestones
+
+In a repository with [versions](#branches), every issue chosen for work has the milestone of the version it will be released in.
+One milestone is one version, one branch and one tag: the milestone `1.1` is built in `release/1.1` and released as `v1.1.0`.
+So the milestone of an issue tells you which branch to start from.
+
+When a feature will not be finished in time, move its issue to a later milestone and leave its branch unmerged.
+The version is released without it.
+
 ### Templates
 
 When adding a new issue a template should be used.
@@ -285,24 +296,87 @@ In the comments should be a discussion on how the feature will impact developmen
 
 ## Branches
 
-### Main and staging
+Which branches a repository has depends on whether it releases versions.
 
-`main` is the root of every repository.
-It is the default branch, it exists from the first commit, and it always holds code that can be released.
+| Repository | Long-lived branches | Pull requests target |
+| --- | --- | --- |
+| With versions, such as a library or a program | `main`, `pre-release` and one `release/<version>` for each version being built | The `release/<version>` of the issue's milestone |
+| Without versions, such as a website or these guides | `main`, and `staging` only when it is needed | `main` |
+
+`main` is the default branch of every repository, and it exists from the first commit.
 Do not use `master`, `trunk` or `develop` instead.
+
+Never commit directly to a long-lived branch, and never rewrite its history.
+Every change comes through a pull request.
+
+### Version branches
+
+| Branch | Holds | Starts from | Takes pull requests from |
+| --- | --- | --- | --- |
+| `main` | The latest finished release | | `pre-release`, `bugfix/*` |
+| `pre-release` | The one candidate being tested | `main`, once | `release/*` |
+| `release/1.1` | The version 1.1 while it is built | `main` | Working branches, and `main` after a release |
+| `bugfix/1.0.1` | An urgent fix to the latest release | `main` | Working branches |
+
+A feature goes from its working branch to `release/1.1`, then to `pre-release`, and then to `main`:
+
+```text
+oauth-migration -> release/1.1 -> pre-release -> main (v1.1.0)
+login-crash     -> bugfix/1.0.1 --------------> main (v1.0.1)
+```
+
+- **`release/<major>.<minor>`**: several can be open at once, so work on 1.2 or 2.0 does not wait for 1.1.
+  Raise the version number in the first pull request into the branch.
+  Delete the branch when its version is released.
+- **`pre-release`**: permanent, and holds one candidate at a time.
+  Fix a bug found in the candidate in its `release/*` branch, and merge that branch into `pre-release` again.
+  Reset `pre-release` to `main` only when a candidate is abandoned.
+  This is the one exception to never rewriting its history.
+- **`bugfix/<major>.<minor>.<patch>`**: only for a fix that cannot wait for the next version.
+  Raise the version number in it, and delete it when it is released.
+  Only the latest release gets fixes.
+- After every release, merge `main` into each open `release/*` branch with a pull request, so that no fix is lost.
+- `pre-release` and `main` may depend on another Lrssn repository only by a release tag, never by a branch or a commit.
+
+Before the first release, `main` holds only what the repository started with, and the first version is built in `release/0.1`.
+
+### Checks
+
+What CI runs depends on the branch the pull request targets, so that everyday work does not wait for the checks that only a release needs.
+
+| Target | Checks |
+| --- | --- |
+| `release/*`, `bugfix/*` | Light: the linters, and one build with its tests |
+| `pre-release`, `main` | Full: the linters, every supported compiler and build type, packaging, and slow tests such as fuzzing |
+
+- The light checks should take less than five minutes, and they run once more after each merge.
+- A change to documentation alone runs only the linters under the light checks.
+- Do not run CI on a schedule in place of the full checks.
+- Require the checks to pass before a merge.
+  Require a branch to be up to date with its target only for `main`, because elsewhere it makes every open pull request run its checks again after each merge.
+
+The C++ repositories share their checks through [Lrssn/CI](https://gitea.lrssn.se/Lrssn/CI), which also lists the branch protection they need.
+Gitea keeps check results per commit, so close and reopen a pull request after changing its target.
+
+### Repositories without versions
+
+`main` always holds code that can be released.
 Every other branch starts from `main`, and every pull request targets `main`.
 
-A repository may also have a `staging` branch, but only when it needs a place to verify changes before a release, such as a pre-production environment that is deployed from a branch.
+Such a repository may also have a `staging` branch, but only when it needs a place to verify changes before a release, such as a pre-production environment that is deployed from a branch.
 Do not add `staging` by default.
 
 - `staging` starts from `main`, and is only updated by merging `main` into it.
 - `staging` is never merged into `main`.
   Fixes found there are made on a branch from `main`, merged into `main` with a pull request, and then merged into `staging`.
-- Never commit directly to `main` or `staging`, and never rewrite their history.
 - Do not add other long-lived branches for environments, such as `production`.
   Deploy production from `main`.
 
+The exception is Lrssn-com: its pull requests target `staging`, and `staging` is merged into `main` to deploy the site.
+
 ### Working branches
+
+- Start from the branch the pull request will target: the `release/*` branch of the issue's milestone, or `main` in a repository without versions.
 
 - Choose *short* and *descriptive* names:
 
@@ -336,11 +410,15 @@ Do not add `staging` by default.
   ```
 
   Merge at will the personal branches to the team-wide branch.
-  Eventually, the team-wide branch will be merged to "main".
+  Eventually, the team-wide branch will be merged to the branch it started from.
+
+- Never merge a prototype.
+  Build the feature again on a new branch, and keep what you learned in `docs`.
 
 - Delete your branch from the upstream repository after it's merged, unless there is a specific reason not to.
+  Let GitHub or Gitea do it automatically when it can.
 
-  Tip: Use the following command while being on "main", to list merged branches:
+  Tip: Use the following command while being on the branch you merge into, to list merged branches:
 
   ```bash
   git branch --merged | grep -v "\*"
@@ -350,7 +428,8 @@ Do not add `staging` by default.
 
 ### Opening a request
 
-- Before opening the PR, make sure you're up to date with `main` so that your changes are easier to merge
+- Target the branch you started from, see [Branches](#branches)
+- Before opening the PR, make sure you're up to date with its target so that your changes are easier to merge
 - The title and description should help the reviewer.
   Make the title succinct and descriptive, and then add detail in the description.
 - The description should summarise your changes and include useful links, eg to an issue, a ticket or a related PR.
@@ -396,7 +475,7 @@ Any comments flagged as blocking should be addressed. This includes spelling or 
 - While a PR is in review, add a new commit for each round of fixes, for example to rename a variable or add a missing test.
   Do not amend or rebase commits that are already pushed.
 - Before the first push, or on a branch that only you use, amend or squash freely.
-  Then push with `git push --force-with-lease`, never `--force`, and never to `main`.
+  Then push with `git push --force-with-lease`, never `--force`, and never to a [long-lived branch](#branches).
 - If you are unsure how to do this, describe what you tried in the PR.
 - Major changes should probably be addressed in a separate commit - be sure that when addressing changes you follow existing commit guidelines - "Addressed feedback" isn't an acceptable commit message
 - Explicitly comment that all relevant comments have been addressed to notify any watchers - you don't need to do this on a per-comment basis
@@ -416,9 +495,9 @@ Any comments flagged as blocking should be addressed. This includes spelling or 
 
   - You are the only one working on the branch and it is not being reviewed.
 
-  - You want to tidy up your branch (eg. squash commits) and/or rebase it onto the "main" in order to merge it later.
+  - You want to tidy up your branch (eg. squash commits) and/or rebase it onto its target in order to merge it later.
 
-  That said, *never rewrite the history of the "main" branch* or any other special branches (ie. used by production or CI servers).
+  That said, *never rewrite the history of a [long-lived branch](#branches)* or any other special branches (ie. used by production or CI servers).
 
 - Keep the history *clean* and *simple*.
   *Just before you merge* your branch:
@@ -426,21 +505,22 @@ Any comments flagged as blocking should be addressed. This includes spelling or 
 1. Make sure it conforms to the style guide and perform any needed actions if it doesn't (squash/reorder commits, reword messages etc.)
 
 2. Rebase only a branch that nobody else has reviewed.
-   For a reviewed branch, merge the base branch into it instead:
+   For a reviewed branch, merge the target into it instead:
 
   ```bash
   # Not yet reviewed by anyone else: rebase.
   [my-branch] $ git fetch
-  [my-branch] $ git rebase origin/main
+  [my-branch] $ git rebase origin/release/1.1
 
   # Already reviewed: merge instead, which keeps history intact.
-  [my-branch] $ git merge origin/main
+  [my-branch] $ git merge origin/release/1.1
   ```
 
-Rebasing gives a branch that can be applied directly to the end of the "main" branch, with a very simple history.
-*(Note: This strategy is better suited for projects with short-running branches. Otherwise it might be better to occasionally merge the "main" branch instead of rebasing onto it.)*
+Rebasing gives a branch that can be applied directly to the end of its target, with a very simple history.
+*(Note: This strategy is better suited for projects with short-running branches. Otherwise it might be better to occasionally merge the target instead of rebasing onto it.)*
 
-- If your branch includes more than one commit, do not merge with a fast-forward:
+- Always merge a pull request with a merge commit, never with a squash, a rebase or a fast-forward.
+  The history then shows which commits came in together, and a later merge between long-lived branches does not meet the same change twice:
 
   ```bash
   # good - ensures that a merge commit is created
@@ -460,7 +540,20 @@ Rebasing gives a branch that can be applied directly to the end of the "main" br
 
 ## Releases
 
-\**TBA**
+To release version 1.1 of a repository with [version branches](#version-branches):
+
+1. Move the unfinished issues of the milestone to a later one.
+2. Write the version's section in the [changelog](#changelog), in the last pull request into `release/1.1`.
+3. Open a pull request from `release/1.1` into `pre-release`, and merge it when the full checks pass.
+4. Test the candidate in `pre-release`.
+   Tag it by hand, such as `v1.1.0-rc.1`, when another project needs a fixed version to test.
+5. Fix what the test finds in `release/1.1`, and repeat from step 3.
+6. Open a pull request from `pre-release` into `main`, and merge it when the full checks pass.
+7. Tag the merge commit on `main` as `v1.1.0`.
+   The shared CI of the C++ repositories does this by itself.
+8. Close the milestone, delete `release/1.1`, and merge `main` into the other open `release/*` branches.
+
+A patch such as 1.0.1 skips `pre-release`: write its changelog section in `bugfix/1.0.1`, open the pull request from there into `main`, and continue from step 6.
 
 ### Versioning
 
